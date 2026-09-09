@@ -1,8 +1,8 @@
 import {
-  type GameActionRequest,
-  type GameCommandResult,
   GAMEPLAY_PROTOCOL_HEADER,
   GAMEPLAY_PROTOCOL_VERSION,
+  type GameActionRequest,
+  type GameCommandResult,
 } from '@dungeon-crawler/protocol/schemas';
 import {
   act,
@@ -33,6 +33,7 @@ describe('browser gameplay smoke test', () => {
     nextInvalidCommand = false;
     now = Date.now() + 1_000;
     vi.spyOn(Date, 'now').mockImplementation(() => now);
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -140,6 +141,21 @@ describe('browser gameplay smoke test', () => {
 
     act(() => releaseAction());
     expect(await screen.findAllByText('Moved right')).not.toHaveLength(0);
+  });
+
+  it('sends only the first command for a near-simultaneous attack and movement chord', async () => {
+    const game = await startGame();
+
+    now += 100;
+    fireEvent.keyDown(game, { key: ' ' });
+    now += 79;
+    fireEvent.keyDown(game, { key: 'ArrowRight' });
+
+    await waitFor(() => expect(actionRequests).toHaveLength(1));
+    expect(actionRequests[0].command).toEqual({ type: 'attack' });
+    expect(
+      await screen.findAllByText('Your dagger strikes the Rat for 6 damage!'),
+    ).not.toHaveLength(0);
   });
 
   it('shows the retry overlay only after an ambiguous failure', async () => {
@@ -279,6 +295,42 @@ describe('browser gameplay smoke test', () => {
 
 function actionResult(request: GameActionRequest): GameCommandResult {
   const revision = request.expectedRevision + 1;
+  if (revision === 1 && request.command.type === 'attack') {
+    const state = StoreHelpers.visibleGameState({
+      _id: 'smoke-game',
+      revision,
+      playerName: 'Ada',
+      visibleEnemies: [
+        StoreHelpers.enemy({
+          id: 'smoke-enemy',
+          x: 8,
+          y: 5,
+          hp: 4,
+          maxHp: 10,
+        }),
+      ],
+    });
+    return {
+      actionId: request.actionId,
+      revision,
+      state,
+      events: [
+        StoreHelpers.event({
+          id: 'attack-event',
+          type: 'ranged_attack',
+          message: 'Your dagger strikes the Rat for 6 damage!',
+          data: {
+            targetX: 8,
+            targetY: 5,
+            damage: 6,
+            enemyId: 'smoke-enemy',
+            attackType: 'dagger',
+          },
+        }),
+      ],
+      deltas: [StoreHelpers.delta.enemyDamaged('smoke-enemy', 4)],
+    };
+  }
   if (revision === 1) {
     const state = StoreHelpers.visibleGameState({
       _id: 'smoke-game',
@@ -356,9 +408,9 @@ function actionResult(request: GameActionRequest): GameCommandResult {
     _id: 'smoke-game',
     revision,
     playerName: 'Ada',
-    floor: 20,
+    floor: 10,
     status: 'won',
-    score: 1_200,
+    score: 3_000,
   });
   return {
     actionId: request.actionId,

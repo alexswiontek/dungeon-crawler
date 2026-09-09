@@ -3,7 +3,6 @@ import {
   type CharacterType,
   type Coordinate,
   type Enemy,
-  type EnemyType,
   type EquipmentItem,
   getEquipmentForFloor,
   type Item,
@@ -12,6 +11,7 @@ import {
   type Tile,
 } from './model.js';
 import type { RandomSource } from './random.js';
+import { getFloorContent } from './rules.js';
 
 interface Room {
   x: number;
@@ -150,11 +150,7 @@ export function generateDungeon(
   }
   map[stairs.y][stairs.x] = { type: 'stairs', x: stairs.x, y: stairs.y };
 
-  const enemyTypes: EnemyType[] = ['rat', 'skeleton', 'orc', 'dragon'];
-  const availableTypes = enemyTypes.slice(
-    0,
-    Math.min(1 + Math.floor(floor / 3), enemyTypes.length),
-  );
+  const availableTypes = getFloorContent(floor).enemyTypes;
   const enemies: Enemy[] = [];
   const enemyCount = random.integer(3, 5) + Math.floor(floor / 2);
   const enemyCoordinates = roomCoordinates(rooms.slice(1));

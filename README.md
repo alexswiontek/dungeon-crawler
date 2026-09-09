@@ -2,7 +2,7 @@
 
 Demo project to demonstrate how a React client, a Fastify API, WebSockets, Redis, MongoDB, automated tests, containers, and cloud deployment can work together in a full game project. 
 
-To play the deployed version, use the website link in this repository's GitHub About section. The game itself is a browser-based dungeon crawler: choose a character, fight monsters, collect equipment, and try to escape 20 procedurally generated floors.
+To play the deployed version, use the website link in this repository's GitHub About section. The game itself is a browser-based dungeon crawler: choose a character, fight monsters, collect equipment, and try to escape 10 procedurally generated floors.
 
 ## What the demo covers
 
@@ -24,7 +24,7 @@ The current deployment assumes one API machine. Redis checks revisions and actio
 3. Walk into an enemy for melee combat, or press Space for a ranged attack.
 4. Pick up potions and stronger equipment.
 5. Walk onto the stairs to descend.
-6. Escape floor 20 to win.
+6. Escape floor 10 to win.
 
 ## Architecture
 

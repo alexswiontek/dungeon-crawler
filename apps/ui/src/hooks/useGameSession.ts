@@ -11,9 +11,7 @@ import {
   RetryNotReadyError,
 } from '@/game/GameGateway';
 import { useUiStore } from '@/stores/uiStore';
-
-const MOVE_THROTTLE_MS = 80;
-const ATTACK_COOLDOWN_MS = 400;
+import { CombatInputPolicy, permitsGameInput } from './inputPolicy';
 
 function ignoreExpectedCommandError(error: unknown): void {
   if (
@@ -34,8 +32,14 @@ export function useGameSession(gateway: GameGateway) {
   );
   const events = useUiStore((state) => state.events);
   const damagedEntities = useUiStore((state) => state.damagedEntities);
-  const lastMoveTimeRef = useRef(0);
-  const lastAttackTimeRef = useRef(0);
+  const inputPolicyRef = useRef<{
+    gateway: GameGateway;
+    policy: CombatInputPolicy;
+  } | null>(null);
+  if (inputPolicyRef.current?.gateway !== gateway) {
+    inputPolicyRef.current = { gateway, policy: new CombatInputPolicy() };
+  }
+  const inputPolicy = inputPolicyRef.current.policy;
   const damageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -72,16 +76,14 @@ export function useGameSession(gateway: GameGateway) {
   };
 
   const sendMove = (direction: Direction): void => {
-    const now = Date.now();
-    if (now - lastMoveTimeRef.current < MOVE_THROTTLE_MS) return;
-    lastMoveTimeRef.current = now;
+    if (!permitsGameInput(game.status, gatewaySnapshot.lifecycle)) return;
+    if (!inputPolicy.accept('move')) return;
     dispatch({ type: 'move', direction });
   };
 
   const sendAttack = (): void => {
-    const now = Date.now();
-    if (now - lastAttackTimeRef.current < ATTACK_COOLDOWN_MS) return;
-    lastAttackTimeRef.current = now;
+    if (!permitsGameInput(game.status, gatewaySnapshot.lifecycle)) return;
+    if (!inputPolicy.accept('attack')) return;
     dispatch({ type: 'attack' });
   };
 

@@ -105,7 +105,7 @@ export function StartScreen({
   return (
     <div className="text-center">
       <p className="mb-5 text-gray-500">
-        Descend through 20 floors to escape the dungeon!
+        Descend through 10 floors to escape the dungeon!
       </p>
 
       {/* Character selection */}

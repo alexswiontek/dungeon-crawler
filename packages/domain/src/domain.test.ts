@@ -7,7 +7,13 @@ import {
   fixedClock,
   type GameCommandContext,
 } from './random.js';
-import { attackAtRange, createGame, movePlayer } from './transition.js';
+import {
+  attackAtRange,
+  createGame,
+  descendFloor,
+  movePlayer,
+  reduceGame,
+} from './transition.js';
 import { recalculateVisibility } from './visibility.js';
 
 function context(seed = 'domain-test'): GameCommandContext {
@@ -184,13 +190,13 @@ describe('domain boundaries', () => {
     expect(state.player.level).toBe(2);
   });
 
-  it('emits a floor transition and keeps playing below the final floor', () => {
-    const state = stateFixture({ floor: 19 });
+  it('descends from floor 9 to floor 10 and remains active', () => {
+    const state = stateFixture({ floor: 9 });
     state.map[5][6] = { type: 'stairs', x: 6, y: 5 };
 
     const transition = movePlayer(state, 'right', context('descend'));
 
-    expect(state).toMatchObject({ floor: 20, status: 'active' });
+    expect(state).toMatchObject({ floor: 10, status: 'active', score: 200 });
     expect(state.enemies.length).toBeGreaterThan(0);
     expect(transition.events.map((event) => event.type)).toEqual([
       'player_moved',
@@ -199,16 +205,85 @@ describe('domain boundaries', () => {
   });
 
   it('emits victory when taking the stairs on the final floor', () => {
-    const state = stateFixture({ floor: 20 });
+    const state = stateFixture({ floor: 10 });
     state.map[5][6] = { type: 'stairs', x: 6, y: 5 };
 
     const transition = movePlayer(state, 'right', context('victory'));
 
-    expect(state).toMatchObject({ floor: 20, status: 'won' });
+    expect(state).toMatchObject({ floor: 10, status: 'won', score: 1_200 });
     expect(transition.events.map((event) => event.type)).toEqual([
       'player_moved',
       'game_won',
     ]);
+  });
+
+  it('wins an active save above floor 10 without generating another floor', () => {
+    const state = stateFixture({ floor: 14 });
+    state.map[5][5] = { type: 'stairs', x: 5, y: 5 };
+    const originalMap = state.map;
+
+    const transition = descendFloor(state, context('legacy-save'));
+
+    expect(transition.accepted).toBe(true);
+    expect(state).toMatchObject({ floor: 14, status: 'won', score: 1_200 });
+    expect(state.map).toBe(originalMap);
+    expect(transition.events.map((event) => event.type)).toEqual(['game_won']);
+  });
+
+  it('awards 3,000 traversal and victory points across ten stair uses', () => {
+    const state = stateFixture();
+    const commandContext = context('ten-floor-score');
+
+    for (let floor = 1; floor <= 10; floor++) {
+      const stairs = state.map.flat().find((tile) => tile.type === 'stairs');
+      if (stairs) {
+        state.player.x = stairs.x;
+        state.player.y = stairs.y;
+      } else {
+        state.map[state.player.y][state.player.x] = {
+          type: 'stairs',
+          x: state.player.x,
+          y: state.player.y,
+        };
+      }
+      expect(descendFloor(state, commandContext).accepted).toBe(true);
+    }
+
+    expect(state).toMatchObject({ floor: 10, status: 'won', score: 3_000 });
+  });
+
+  it('replays equal ten-floor inputs to equal state and RNG snapshots', () => {
+    const firstRandom = createSeededRandom('ten-floor-replay');
+    const secondRandom = createSeededRandom('ten-floor-replay');
+    const clock = fixedClock('2026-08-18T12:00:00.000Z');
+    const firstContext = { clock, random: firstRandom };
+    const secondContext = { clock, random: secondRandom };
+    const input = {
+      gameId: 'replay-game',
+      playerId: 'replay-player',
+      playerName: 'Ada',
+      character: 'elf' as const,
+    };
+    const first = createGame(input, firstContext);
+    const second = createGame(input, secondContext);
+
+    for (let floor = 1; floor <= 10; floor++) {
+      for (const state of [first, second]) {
+        const stairs = state.map.flat().find((tile) => tile.type === 'stairs');
+        expect(stairs).toBeDefined();
+        state.player.x = stairs?.x ?? state.player.x;
+        state.player.y = stairs?.y ?? state.player.y;
+      }
+      expect(
+        reduceGame(first, { type: 'descend' }, firstContext).accepted,
+      ).toBe(true);
+      expect(
+        reduceGame(second, { type: 'descend' }, secondContext).accepted,
+      ).toBe(true);
+    }
+
+    expect(second).toEqual(first);
+    expect(secondRandom.snapshot()).toEqual(firstRandom.snapshot());
   });
 
   it('emits damage and death events from an enemy turn', () => {

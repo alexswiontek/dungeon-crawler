@@ -12,7 +12,8 @@ import { ToastContainer } from '@/components/ToastContainer';
 import { AssetManager } from '@/engine/AssetManager';
 import { GameCanvas } from '@/engine/GameCanvas';
 import type { GameClientSnapshot } from '@/game/GameClientModel';
-import type { GameGateway, GameGatewayLifecycle } from '@/game/GameGateway';
+import type { GameGateway } from '@/game/GameGateway';
+import { permitsGameInput } from '@/hooks/inputPolicy';
 import { useDamageEvents } from '@/hooks/useDamageEvents';
 import { useEventNotifications } from '@/hooks/useEventNotifications';
 import { useGameSession } from '@/hooks/useGameSession';
@@ -29,15 +30,6 @@ interface GameProps {
   onGameEnd: (state: GameClientSnapshot, won: boolean) => void;
   onSessionInvalid: (message: string) => void;
   onAbandoned: () => void;
-}
-
-function permitsInput(lifecycle: GameGatewayLifecycle): boolean {
-  return (
-    lifecycle.kind === 'playing' ||
-    lifecycle.kind === 'action-in-flight' ||
-    lifecycle.kind === 'conflict-resynchronized' ||
-    lifecycle.kind === 'command-failed'
-  );
 }
 
 export function Game({
@@ -65,7 +57,7 @@ export function Game({
   const sessionInvalidHandledRef = useRef(false);
   const abandonedHandledRef = useRef(false);
   const lifecycle = gatewaySnapshot.lifecycle;
-  const inputAllowed = permitsInput(lifecycle) && game.status === 'active';
+  const inputAllowed = permitsGameInput(game.status, lifecycle);
 
   useEffect(() => {
     const closeGateway = (event: PageTransitionEvent) => {

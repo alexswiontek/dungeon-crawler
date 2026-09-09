@@ -6,6 +6,7 @@ import {
 import {
   type CharacterType,
   type Coordinate,
+  getEquipmentForFloor,
   MAP_HEIGHT,
   MAP_WIDTH,
   type Tile,
@@ -15,9 +16,10 @@ import {
   type RandomSource,
   type StatefulRandomSource,
 } from './random.js';
+import { FLOOR_CONTENT, getFloorContent } from './rules.js';
 
 const CHARACTERS: CharacterType[] = ['dwarf', 'elf', 'bandit', 'wizard'];
-const FLOORS = [1, 5, 10, 19];
+const FLOORS = [1, 5, 10];
 
 function key(coordinate: Coordinate): string {
   return `${coordinate.x},${coordinate.y}`;
@@ -141,12 +143,82 @@ describe('dungeon generation', () => {
     }
   });
 
+  it('uses the intended enemy roster on every floor', () => {
+    expect(FLOOR_CONTENT).toHaveLength(10);
+    expect(FLOOR_CONTENT.map((content) => content.enemyTypes)).toEqual([
+      ['rat'],
+      ['rat', 'skeleton'],
+      ['skeleton', 'orc'],
+      ['skeleton', 'orc'],
+      ['skeleton', 'orc', 'dragon'],
+      ['skeleton', 'orc', 'dragon'],
+      ['orc', 'dragon'],
+      ['orc', 'dragon'],
+      ['orc', 'dragon'],
+      ['orc', 'dragon'],
+    ]);
+
+    for (let floor = 1; floor <= 10; floor++) {
+      const generatedTypes = new Set(
+        Array.from({ length: 100 }, (_, seed) =>
+          generateDungeon(
+            floor,
+            'dwarf',
+            createSeededRandom(`roster-${floor}-${seed}`),
+          ).enemies.map((enemy) => enemy.type),
+        ).flat(),
+      );
+      expect(generatedTypes).toEqual(
+        new Set(getFloorContent(floor).enemyTypes),
+      );
+    }
+  });
+
+  it('keeps enemy counts in the documented opening and finale ranges', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      expect(
+        generateDungeon(1, 'elf', createSeededRandom(`count-1-${seed}`)).enemies
+          .length,
+      ).toBeGreaterThanOrEqual(3);
+      expect(
+        generateDungeon(1, 'elf', createSeededRandom(`count-1-${seed}`)).enemies
+          .length,
+      ).toBeLessThanOrEqual(5);
+      expect(
+        generateDungeon(10, 'elf', createSeededRandom(`count-10-${seed}`))
+          .enemies.length,
+      ).toBeGreaterThanOrEqual(8);
+      expect(
+        generateDungeon(10, 'elf', createSeededRandom(`count-10-${seed}`))
+          .enemies.length,
+      ).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('exposes equipment tiers on the compressed cadence', () => {
+    expect(
+      getEquipmentForFloor(1).every((equipment) => equipment.tier <= 2),
+    ).toBe(true);
+    expect(
+      getEquipmentForFloor(2).some((equipment) => equipment.tier === 3),
+    ).toBe(true);
+    expect(
+      getEquipmentForFloor(3).some((equipment) => equipment.tier === 4),
+    ).toBe(true);
+    expect(
+      getEquipmentForFloor(4).some((equipment) => equipment.tier === 5),
+    ).toBe(true);
+    expect(
+      getEquipmentForFloor(5).some((equipment) => equipment.tier === 6),
+    ).toBe(true);
+  });
+
   it('produces equal dungeons, IDs, and final RNG snapshots for equal inputs', () => {
     for (const character of CHARACTERS) {
       const firstRandom = createSeededRandom(`deterministic-${character}`);
       const secondRandom = createSeededRandom(`deterministic-${character}`);
-      const first = generateDungeon(12, character, firstRandom);
-      const second = generateDungeon(12, character, secondRandom);
+      const first = generateDungeon(10, character, firstRandom);
+      const second = generateDungeon(10, character, secondRandom);
 
       expect(second).toEqual(first);
       expect(second.enemies.map((enemy) => enemy.id)).toEqual(

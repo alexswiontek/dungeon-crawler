@@ -76,11 +76,11 @@ describe('gameplay characterization', () => {
         ]),
       );
 
-      state.floor = 20;
+      state.floor = 10;
       state.map[state.player.y][state.player.x].type = 'stairs';
       const finishEvents = descendStairs(state);
 
-      expect(state.floor).toBe(20);
+      expect(state.floor).toBe(10);
       expect(state.status).toBe('won');
       expect(finishEvents).toEqual(
         expect.arrayContaining([expect.objectContaining({ type: 'game_won' })]),

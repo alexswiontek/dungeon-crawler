@@ -1,6 +1,10 @@
 // All sprites are 32x32 pixels from the 32rogues asset pack
 
 import type { CharacterType, Coordinate } from '@dungeon-crawler/domain/model';
+import {
+  type FloorTheme,
+  getFloorContent,
+} from '@dungeon-crawler/domain/rules';
 
 export const TILE_SIZE = 32;
 
@@ -70,22 +74,22 @@ export const TILE_SPRITES = {
   fog: pos(7, 0), // 7.a. blank floor (dark grey)
 
   // === THEMED FLOORS ===
-  // Blue theme (floors 1-5) - row 13
+  // Blue theme (floors 1-2) - row 13
   blue_floor1: pos(13, 1), // 13.b. blue stone floor 1
   blue_floor2: pos(13, 2), // 13.c. blue stone floor 2
   blue_floor3: pos(13, 3), // 13.d. blue stone floor 3
 
-  // Stone theme (floors 6-10) - row 7
+  // Stone theme (floors 3-5) - row 7
   stone_floor1: pos(7, 1), // 7.b. floor stone 1
   stone_floor2: pos(7, 2), // 7.c. floor stone 2
   stone_floor3: pos(7, 3), // 7.d. floor stone 3
 
-  // Bone theme (floors 11-15) - row 11
+  // Bone theme (floors 6-8) - row 11
   bone_floor1: pos(11, 1), // 11.b. bone 1
   bone_floor2: pos(11, 2), // 11.c. bone 2
   bone_floor3: pos(11, 3), // 11.d. bone 3
 
-  // Red theme (floors 16-20) - row 12
+  // Red theme (floors 9-10) - row 12
   red_floor1: pos(12, 1), // 12.b. red stone floor 1
   red_floor2: pos(12, 2), // 12.c. red stone floor 2
   red_floor3: pos(12, 3), // 12.d. red stone floor 3
@@ -118,13 +122,8 @@ export const TILE_SPRITES = {
   chest_open: pos(18, 1), // 18.b. chest (open)
 } as const;
 
-export type FloorTheme = 'blue' | 'stone' | 'bone' | 'red';
-
 export function getFloorTheme(floor: number): FloorTheme {
-  if (floor <= 5) return 'blue';
-  if (floor <= 10) return 'stone';
-  if (floor <= 15) return 'bone';
-  return 'red';
+  return getFloorContent(floor).theme;
 }
 
 // Item sprites from items.png (352x832, 11x26 grid)

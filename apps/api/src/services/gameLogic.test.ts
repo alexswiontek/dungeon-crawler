@@ -187,7 +187,7 @@ describe('Game Logic', () => {
     });
 
     describe('Floor progression', () => {
-      it('should grant 100 score bonus when descending stairs', () => {
+      it('should grant 200 score bonus when descending stairs', () => {
         const state = createTestGameState({
           player: createTestPlayer({ x: 5, y: 5 }),
           floor: 1,
@@ -197,46 +197,45 @@ describe('Game Logic', () => {
 
         descendStairs(state);
 
-        expect(state.score).toBe(150); // 50 + 100
+        expect(state.score).toBe(250);
       });
 
-      it('should grant 1000 victory bonus for escaping floor 20', () => {
+      it('should grant 1000 victory bonus for escaping floor 10', () => {
         const state = createTestGameState({
           player: createTestPlayer({ x: 5, y: 5 }),
-          floor: 20,
+          floor: 10,
           score: 100,
         });
         state.map[5][5].type = 'stairs';
 
         descendStairs(state);
 
-        // Score should be: 100 (original) + 100 (stairs bonus) + 1000 (victory bonus)
-        expect(state.score).toBe(1200);
+        expect(state.score).toBe(1300);
       });
 
-      it('should win the game on the floor 20 stairs', () => {
+      it('should win the game on the floor 10 stairs', () => {
         const state = createTestGameState({
           player: createTestPlayer({ x: 5, y: 5 }),
-          floor: 20,
+          floor: 10,
         });
         state.map[5][5].type = 'stairs';
 
         descendStairs(state);
 
-        expect(state.floor).toBe(20);
+        expect(state.floor).toBe(10);
         expect(state.status).toBe('won');
       });
 
-      it('should keep playing after descending to floor 20', () => {
+      it('should keep playing after descending to floor 10', () => {
         const state = createTestGameState({
           player: createTestPlayer({ x: 5, y: 5 }),
-          floor: 19,
+          floor: 9,
         });
         state.map[5][5].type = 'stairs';
 
         descendStairs(state);
 
-        expect(state.floor).toBe(20);
+        expect(state.floor).toBe(10);
         expect(state.status).toBe('active');
       });
     });

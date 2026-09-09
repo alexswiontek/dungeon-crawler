@@ -10,6 +10,12 @@ import {
 
 const integration = describe.runIf(process.env.RUN_REDIS_INTEGRATION === '1');
 
+describe('game reducer version', () => {
+  it('identifies the ten-floor pacing rules', () => {
+    expect(GAME_REDUCER_VERSION).toBe('3');
+  });
+});
+
 integration('Redis game journal integration', () => {
   let client: RedisClientType;
   let journal: RedisGameJournal;

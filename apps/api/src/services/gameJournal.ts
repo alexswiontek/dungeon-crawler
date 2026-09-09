@@ -8,7 +8,7 @@ import type {
 } from '@/types/database.js';
 import { GAME_TTL_SECONDS } from '@/utils/constants.js';
 
-export const GAME_REDUCER_VERSION = '2';
+export const GAME_REDUCER_VERSION = '3';
 
 export interface GameJournalEntry {
   schemaVersion: 1;
