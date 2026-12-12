@@ -1,6 +1,6 @@
 # Dungeon Crawler
 
-Demo project to demonstrate how a React client, a Fastify API, WebSockets, Redis, MongoDB, automated tests, containers, and cloud deployment can work together in a full game project. 
+Demo project to demonstrate how a React client, a Fastify API, WebSockets, Redis, MongoDB, automated tests, containers, and cloud deployment can work together in a full game project.
 
 To play the deployed version, use the website link in this repository's GitHub About section. The game itself is a browser-based dungeon crawler: choose a character, fight monsters, collect equipment, and try to escape 10 procedurally generated floors.
 
@@ -39,8 +39,8 @@ The browser receives a filtered view of the game: explored terrain, remembered i
 The workspace packages have no barrel entry point. Each module is its own subpath, so an import names the file it comes from and `package.json` lists the public surface:
 
 ```ts
-import { FINAL_FLOOR } from '@dungeon-crawler/domain/rules';
-import { GameCommandSchema } from '@dungeon-crawler/protocol/schemas';
+import { FINAL_FLOOR } from "@dungeon-crawler/domain/rules";
+import { GameCommandSchema } from "@dungeon-crawler/protocol/schemas";
 ```
 
 Node enforces this. A module missing from the `exports` map cannot be imported at all, so internals stay internal without a lint rule.
@@ -99,29 +99,29 @@ If Redis already runs through Homebrew, start only MongoDB and set `REDIS_URL=re
 
 Environment files are local inputs and must not be committed. Keep MongoDB credentials, Redis credentials, and session tokens out of source, documentation, build arguments, URLs, action bodies, and logs.
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `MONGODB_URI` | Yes | None | MongoDB connection used by the API. Startup fails if the database is unavailable. |
-| `REDIS_URL` | Yes | None | Redis connection used by the API. Startup fails if Redis is unavailable. |
-| `PORT` | No | `3000` | API port. |
-| `ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated browser origins allowed by the API. An entry may contain `*`, which matches within a single hostname label. |
-| `NODE_ENV` | No | Development behavior | Enables production logging and CORS behavior or test log suppression. |
-| `CHECKPOINT_COMMAND_INTERVAL` | No | `20` | Commands allowed between scheduled MongoDB checkpoints. |
-| `CHECKPOINT_TIME_INTERVAL_MS` | No | `30000` | Maximum time a dirty active game waits for a checkpoint. |
-| `VITE_API_URL` | No | `/api` | API base URL embedded in the UI build. The client derives its WebSocket URL from it. |
+| Variable                      | Required | Default                 | Purpose                                                                                                                     |
+| ----------------------------- | -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                 | Yes      | None                    | MongoDB connection used by the API. Startup fails if the database is unavailable.                                           |
+| `REDIS_URL`                   | Yes      | None                    | Redis connection used by the API. Startup fails if Redis is unavailable.                                                    |
+| `PORT`                        | No       | `3000`                  | API port.                                                                                                                   |
+| `ALLOWED_ORIGINS`             | No       | `http://localhost:5173` | Comma-separated browser origins allowed by the API. An entry may contain `*`, which matches within a single hostname label. |
+| `NODE_ENV`                    | No       | Development behavior    | Enables production logging and CORS behavior or test log suppression.                                                       |
+| `CHECKPOINT_COMMAND_INTERVAL` | No       | `20`                    | Commands allowed between scheduled MongoDB checkpoints.                                                                     |
+| `CHECKPOINT_TIME_INTERVAL_MS` | No       | `30000`                 | Maximum time a dirty active game waits for a checkpoint.                                                                    |
+| `VITE_API_URL`                | No       | `/api`                  | API base URL embedded in the UI build. The client derives its WebSocket URL from it.                                        |
 
 The API reads `apps/api/.env` when present. The example environment files contain placeholders only.
 
 ### Test and benchmark configuration
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `MONGODB_TEST_URI` | `mongodb://127.0.0.1:27017/?directConnection=true` | Disposable local MongoDB used by integration tests. |
-| `REDIS_TEST_URL` | `redis://127.0.0.1:6379` | Local Redis used by integration tests with isolated key prefixes. |
-| `BENCHMARK_API_URL` | `http://127.0.0.1:3000` | API tested by the command benchmarks. |
-| `BENCHMARK_ORIGIN` | None | Allowed UI origin sent with benchmark requests when required. |
-| `BENCHMARK_MOVEMENTS` | `20` | Valid movements measured by each benchmark. |
-| `BENCHMARK_INPUT_INTERVAL_MS` | `80` | Delay between WebSocket inputs. Use `0` for a capacity burst. |
+| Variable                      | Default                                            | Purpose                                                           |
+| ----------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| `MONGODB_TEST_URI`            | `mongodb://127.0.0.1:27017/?directConnection=true` | Disposable local MongoDB used by integration tests.               |
+| `REDIS_TEST_URL`              | `redis://127.0.0.1:6379`                           | Local Redis used by integration tests with isolated key prefixes. |
+| `BENCHMARK_API_URL`           | `http://127.0.0.1:3000`                            | API tested by the command benchmarks.                             |
+| `BENCHMARK_ORIGIN`            | None                                               | Allowed UI origin sent with benchmark requests when required.     |
+| `BENCHMARK_MOVEMENTS`         | `20`                                               | Valid movements measured by each benchmark.                       |
+| `BENCHMARK_INPUT_INTERVAL_MS` | `80`                                               | Delay between WebSocket inputs. Use `0` for a capacity burst.     |
 
 The test scripts set their own integration flags. Test services must be disposable and must never point to production or shared databases.
 
@@ -203,7 +203,7 @@ The migration applies only to active legacy documents without the authenticated 
 
 Two pieces deploy independently: the API as a Fly.io app, and the UI as a static bundle on Vercel. MongoDB is not deployed by anything in this repository.
 
-Fly app names are globally unique. The checked-in configuration uses `dungeon-crawler-api` in `lax`; if that name is taken, change `app` in `fly.toml` and use your name throughout. Keep the MongoDB connection string out of chat, source files, and command output.
+Fly app names are globally unique. The checked-in configuration uses `dungeon-crawler-api` in `sjc`; if that name is taken, change `app` in `fly.toml` and use your name throughout. Keep the MongoDB connection string out of chat, source files, and command output.
 
 ### 1. MongoDB
 
@@ -226,7 +226,7 @@ Quote the value when passing it to `fly secrets set`, or the shell expands the `
 ```bash
 export API_APP=dungeon-crawler-api
 fly apps create "$API_APP"
-fly volumes create redis_data --app "$API_APP" --region lax --size 1 --yes
+fly volumes create redis_data --app "$API_APP" --region sjc --size 1 --yes
 fly secrets set \
   MONGODB_URI="<connection string from step 1>" \
   ALLOWED_ORIGINS="https://<your-ui-origin>" \

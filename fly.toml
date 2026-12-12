@@ -1,5 +1,5 @@
 app = "dungeon-crawler-api"
-primary_region = "lax"
+primary_region = "sjc"
 
 [build]
 dockerfile = "apps/api/Dockerfile"
@@ -15,18 +15,18 @@ force_https = true
 internal_port = 3000
 min_machines_running = 1
 
-  [http_service.concurrency]
-  hard_limit = 1000
-  soft_limit = 800
-  type = "connections"
+[http_service.concurrency]
+hard_limit = 1000
+soft_limit = 800
+type = "connections"
 
-  # flyctl drops unknown keys, so only `fly config show` proves an edit here landed.
-  [[http_service.checks]]
-  grace_period = "40s"
-  interval = "15s"
-  method = "GET"
-  path = "/health/dependencies"
-  timeout = "5s"
+# flyctl drops unknown keys, so only `fly config show` proves an edit here landed.
+[[http_service.checks]]
+grace_period = "40s"
+interval = "15s"
+method = "GET"
+path = "/health/dependencies"
+timeout = "5s"
 
 [[mounts]]
 source = "redis_data"
